@@ -119,6 +119,9 @@ inclusive and compare against an equal-length preceding range. Calendar selectio
 uses `year`/`month` URL parameters; effort selection uses `week`.
 The overview's imported-activity count covers all history for the selected sport,
 while totals, comparisons, chart points, and recent activities follow the range.
+The overview compares the sum of recorded ascent for each range. For this
+comparison, use zero when the previous range has no recorded ascent. A zero
+baseline displays +100% for positive ascent and 0% for zero ascent.
 
 Keep distances in meters, durations in seconds, speed in m/s, and nullable source
 measurements in the contract. Convert only for display using shared helpers and

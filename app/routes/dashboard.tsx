@@ -38,6 +38,8 @@ export default function Dashboard({ loaderData }: DashboardRoute.ComponentProps)
   const chartRangeLabel = formatDashboardRange(chartRange);
   const title = selection.period === "week" ? "This week" : selection.period === "month" ? "This month" : selection.period === "year" ? "This year" : "Custom date range";
   const comparison = selection.period === "custom" ? "the previous period of the same length" : `last ${selection.period}`;
+  const ascentChange = current.ascentMeters === null ? "No ascent data"
+    : formatChange(current.ascentMeters, previous.ascentMeters ?? 0, selection.period, { showZeroBaselinePercent: true });
   const dailyChart = selection.period === "week" || selection.period === "month";
   const chartLabel = dailyChart ? "Daily distance" : selection.period === "year" ? "Monthly distance" : "Distance in selected range";
   const chartBarWidth = selection.period === "month" ? 18 : selection.period === "week" ? 36 : selection.period === "year" ? 24 : 48;
@@ -122,7 +124,7 @@ export default function Dashboard({ loaderData }: DashboardRoute.ComponentProps)
           <div className="metric-card"><span className="metric-icon metric-icon--navy"><Route size={20} aria-hidden="true" /></span><span className="metric-label">Distance</span><strong>{formatDistance(current.distanceMeters, unit)}</strong><span className="metric-change">{current.distanceComplete && previous.distanceComplete ? formatChange(current.distanceMeters, previous.distanceMeters, selection.period) : "Partial distance data"}</span></div>
           <div className="metric-card"><span className="metric-icon metric-icon--blue"><Clock3 size={20} aria-hidden="true" /></span><span className="metric-label">Active time</span><strong>{formatDurationCompact(current.durationSeconds)}</strong><span className="metric-change">{current.durationComplete && previous.durationComplete ? formatChange(current.durationSeconds, previous.durationSeconds, selection.period) : "Partial active time data"}</span></div>
           <div className="metric-card"><span className="metric-icon metric-icon--navy"><Sparkles size={20} aria-hidden="true" /></span><span className="metric-label">Sessions</span><strong>{current.sessions}</strong><span className="metric-change">{formatChange(current.sessions, previous.sessions, selection.period)}</span></div>
-          <div className="metric-card"><span className="metric-icon metric-icon--navy"><Mountain size={20} aria-hidden="true" /></span><span className="metric-label">Ascent</span><strong>{current.ascentMeters === null ? "—" : current.ascentMeters.toLocaleString()} {current.ascentMeters !== null && <small>m</small>}</strong><span className="metric-change">{current.ascentComplete && previous.ascentComplete ? formatChange(current.ascentMeters, previous.ascentMeters, selection.period) : "Partial ascent data"}</span></div>
+          <div className="metric-card"><span className="metric-icon metric-icon--navy"><Mountain size={20} aria-hidden="true" /></span><span className="metric-label">Ascent</span><strong>{current.ascentMeters === null ? "—" : current.ascentMeters.toLocaleString()} {current.ascentMeters !== null && <small>m</small>}</strong><span className="metric-change">{ascentChange}</span></div>
         </div>
       </section>
 

@@ -1,4 +1,4 @@
-import type { DistanceUnit, Sport } from "./types";
+import type { DashboardPeriod, DistanceUnit, Sport } from "./types";
 
 const MILES_PER_METER = 0.000621371;
 
@@ -69,11 +69,20 @@ export function formatDay(date: string): string {
   return formatDate(date, { weekday: "short", month: "short", day: "numeric" });
 }
 
-export function formatChange(current: number | null, previous: number | null, period: "week" | "month" | "year" | "custom" = "week"): string {
+export function formatChange(
+  current: number | null,
+  previous: number | null,
+  period: DashboardPeriod = "week",
+  { showZeroBaselinePercent = false }: { showZeroBaselinePercent?: boolean } = {},
+): string {
   if (current === null || previous === null) return "Incomplete data";
-  if (previous === 0) return current === 0 ? "No change" : period === "custom" ? "New in this range" : `New this ${period}`;
+  const comparisonPeriod = period === "custom" ? "previous period" : `last ${period}`;
+  if (previous === 0) {
+    if (showZeroBaselinePercent) return `${current === 0 ? "0" : "+100"}% vs ${comparisonPeriod}`;
+    return current === 0 ? "No change" : period === "custom" ? "New in this range" : `New this ${period}`;
+  }
   const percent = Math.round(((current - previous) / previous) * 100);
-  return `${percent >= 0 ? "+" : ""}${percent}% vs ${period === "custom" ? "previous period" : `last ${period}`}`;
+  return `${percent >= 0 ? "+" : ""}${percent}% vs ${comparisonPeriod}`;
 }
 
 export function sportLabel(sport: string): string {

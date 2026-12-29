@@ -151,6 +151,9 @@ preceding range of the same length.
 Date and sport filters update totals, comparisons, chart points, and recent
 activities together. The imported-activity count covers all history for the
 selected sport. The sport stays selected when dates change.
+Ascent compares the total recorded elevation gain for each period. If the
+previous period has zero or no recorded ascent, the card displays +100% for a
+positive total and 0% for a zero total.
 Weekly and monthly charts include empty days and leave future days empty; the
 year chart groups distance by month. A filter change keeps the previous view
 visible while loading, cancels superseded requests, and offers retry on failure.

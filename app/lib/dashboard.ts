@@ -66,17 +66,21 @@ function inRange(activity: ActivitySummary, range: DashboardDateRange): boolean 
 }
 
 function summarize(activities: ActivitySummary[]): TrainingSummary {
-  const sum = (key: "distanceMeters" | "activeSeconds" | "elevationMeters") => activities.every((activity) => activity[key] !== null)
+  const sum = (key: "distanceMeters" | "activeSeconds") => activities.every((activity) => activity[key] !== null)
     ? activities.reduce((total, activity) => total + (activity[key] ?? 0), 0)
     : null;
+  const recordedAscent = activities.map((activity) => activity.elevationMeters).filter((meters) => meters !== null);
+  const ascentComplete = recordedAscent.length === activities.length;
   return {
     distanceMeters: sum("distanceMeters"),
     durationSeconds: sum("activeSeconds"),
-    ascentMeters: sum("elevationMeters"),
+    ascentMeters: recordedAscent.length > 0 || ascentComplete
+      ? recordedAscent.reduce((total, meters) => total + meters, 0)
+      : null,
     sessions: activities.length,
     distanceComplete: activities.every((activity) => activity.distanceMeters !== null),
     durationComplete: activities.every((activity) => activity.activeSeconds !== null),
-    ascentComplete: activities.every((activity) => activity.elevationMeters !== null),
+    ascentComplete,
   };
 }
 

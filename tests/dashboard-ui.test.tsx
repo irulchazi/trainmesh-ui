@@ -120,6 +120,47 @@ describe("overview date and sport selectors", () => {
     expect(screen.getByRole("link", { name: /Morning tempo run/ })).toBeInTheDocument();
   });
 
+  it("compares recorded ascent even when activities lack elevation data", async () => {
+    const activities = getDemoActivities(new Date("2026-10-09T12:00:00Z"));
+    const previousYearActivity = {
+      ...activities[0], id: "last-year", localDate: "2025-10-09",
+      startedAt: "2025-10-09T06:00:00Z", elevationMeters: null,
+    };
+    renderDashboard([...activities.map((activity) => activity.id === "ride-02"
+      ? { ...activity, elevationMeters: null }
+      : activity), previousYearActivity]);
+    const period = screen.getByRole("combobox", { name: "Overview date range" });
+    const ascent = metric("Ascent");
+    expect(ascent.querySelector("strong")).toHaveTextContent(/^901 m$/);
+    expect(within(ascent).getByText("-71% vs last month")).toBeInTheDocument();
+
+    await act(async () => { fireEvent.change(period, { target: { value: "week" } }); });
+    expect(ascent.querySelector("strong")).toHaveTextContent(/^756 m$/);
+    expect(within(ascent).getByText("+353% vs last week")).toBeInTheDocument();
+
+    await act(async () => { fireEvent.change(period, { target: { value: "year" } }); });
+    expect(ascent.querySelector("strong")).toHaveTextContent(`${(4037).toLocaleString()} m`);
+    expect(within(ascent).getByText("+100% vs last year")).toBeInTheDocument();
+
+    await act(async () => { fireEvent.change(period, { target: { value: "custom" } }); });
+    await act(async () => { fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2026-10-01" } }); });
+    await act(async () => { fireEvent.change(screen.getByLabelText("End date"), { target: { value: "2026-10-05" } }); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Apply range" })); });
+    expect(ascent.querySelector("strong")).toHaveTextContent(/^199 m$/);
+    expect(within(ascent).getByText("+54% vs previous period")).toBeInTheDocument();
+
+    await act(async () => { fireEvent.change(screen.getByLabelText("End date"), { target: { value: "2026-10-01" } }); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Apply range" })); });
+    expect(ascent.querySelector("strong")).toHaveTextContent(/^—$/);
+    expect(within(ascent).getByText("No ascent data")).toBeInTheDocument();
+
+    await act(async () => { fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2020-01-01" } }); });
+    await act(async () => { fireEvent.change(screen.getByLabelText("End date"), { target: { value: "2020-01-01" } }); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Apply range" })); });
+    expect(ascent.querySelector("strong")).toHaveTextContent(/^0 m$/);
+    expect(within(ascent).getByText("0% vs previous period")).toBeInTheDocument();
+  });
+
   it("includes sports from older history, with readable labels and no duplicate options", async () => {
     const activities = getDemoActivities(new Date("2026-10-09T12:00:00Z"));
     renderDashboard([...activities, { ...activities[0], id: "older-sport", sport: "open_water_swimming", title: "Open water swim", localDate: "2026-09-01", startedAt: "2026-09-01T06:00:00Z" }]);
