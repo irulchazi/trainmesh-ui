@@ -1,12 +1,14 @@
-import { ArrowRight, Clock3, Mountain, Route, Sparkles } from "lucide-react";
+import { ArrowRight, Clock3, Mountain, Route, Share, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type SubmitEvent } from "react";
 import { Link } from "react-router";
 import type { Route as DashboardRoute } from "./+types/dashboard";
+import { TrainingShareDialog } from "../components/training-share-dialog";
 import { ActivityRow, EmptyState, PageIntro, SectionTitle } from "../components/ui";
 import { dataSource, isDemoMode } from "../lib/data-source";
 import { dashboardRangeError, formatDashboardRange, type DashboardDateRange, type DashboardPeriod } from "../lib/dashboard";
 import type { OverviewFilter } from "../lib/types";
 import { formatChange, formatDate, formatDistance, formatDurationCompact, sportLabel } from "../lib/format";
+import type { TrainingShareSummary } from "../lib/training-share";
 import { useDistanceUnit } from "../lib/unit-context";
 
 export function meta() {
@@ -26,6 +28,7 @@ export default function Dashboard({ loaderData }: DashboardRoute.ComponentProps)
   const [rangeError, setRangeError] = useState("");
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
+  const [shareSummary, setShareSummary] = useState<TrainingShareSummary | null>(null);
   const controller = useRef<AbortController | null>(null);
   const requestId = useRef(0);
   const filterRef = useRef<OverviewFilter>({ period: "month", sport: loaderData.sport });
@@ -38,8 +41,27 @@ export default function Dashboard({ loaderData }: DashboardRoute.ComponentProps)
   const chartRangeLabel = formatDashboardRange(chartRange);
   const title = selection.period === "week" ? "This week" : selection.period === "month" ? "This month" : selection.period === "year" ? "This year" : "Custom date range";
   const comparison = selection.period === "custom" ? "the previous period of the same length" : `last ${selection.period}`;
-  const ascentChange = current.ascentMeters === null ? "No ascent data"
-    : formatChange(current.ascentMeters, previous.ascentMeters ?? 0, selection.period, { showZeroBaselinePercent: true });
+  const metrics = [
+    {
+      label: "Distance", Icon: Route, tone: "navy", value: formatDistance(current.distanceMeters, unit), unit: undefined,
+      detail: current.distanceComplete && previous.distanceComplete ? formatChange(current.distanceMeters, previous.distanceMeters, selection.period) : "Partial distance data",
+    },
+    {
+      label: "Active time", Icon: Clock3, tone: "blue", value: formatDurationCompact(current.durationSeconds), unit: undefined,
+      detail: current.durationComplete && previous.durationComplete ? formatChange(current.durationSeconds, previous.durationSeconds, selection.period) : "Partial active time data",
+    },
+    {
+      label: "Sessions", Icon: Sparkles, tone: "navy", value: String(current.sessions), unit: undefined,
+      detail: formatChange(current.sessions, previous.sessions, selection.period),
+    },
+    {
+      label: "Ascent", Icon: Mountain, tone: "navy", value: current.ascentMeters?.toLocaleString() ?? "—", unit: current.ascentMeters === null ? undefined : "m",
+      detail: current.ascentMeters === null ? "No ascent data"
+        : formatChange(current.ascentMeters, previous.ascentMeters ?? 0, selection.period, { showZeroBaselinePercent: true }),
+    },
+  ] as const;
+  const canShareRange = selection.period === "custom" && !loading && !loadError && overview.sport === sport
+    && selection.range.start === draftRange.start && selection.range.end === draftRange.end;
   const dailyChart = selection.period === "week" || selection.period === "month";
   const chartLabel = dailyChart ? "Daily distance" : selection.period === "year" ? "Monthly distance" : "Distance in selected range";
   const chartBarWidth = selection.period === "month" ? 18 : selection.period === "week" ? 36 : selection.period === "year" ? 24 : 48;
@@ -91,6 +113,16 @@ export default function Dashboard({ loaderData }: DashboardRoute.ComponentProps)
     if (!error) void updateOverview({ period: "custom", ...draftRange, sport });
   }
 
+  function openSharePreview() {
+    setShareSummary({
+      range: selection.range,
+      rangeLabel,
+      sportLabel: overview.sport === "all" ? "All sports" : sportLabel(overview.sport),
+      demo: isDemoMode,
+      metrics,
+    });
+  }
+
   return (
     <div className="page-stack">
       <PageIntro
@@ -115,16 +147,23 @@ export default function Dashboard({ loaderData }: DashboardRoute.ComponentProps)
         {period === "custom" && <form className="custom-date-range" onSubmit={applyDateRange} noValidate>
           <label>Start date<input type="date" name="start" value={draftRange.start} onChange={handleDateChange} required aria-describedby={rangeError ? "dashboard-range-error" : undefined} /></label>
           <label>End date<input type="date" name="end" value={draftRange.end} onChange={handleDateChange} required aria-invalid={Boolean(rangeError)} aria-describedby={rangeError ? "dashboard-range-error" : undefined} /></label>
-          <button type="submit" className="button button--primary">Apply range</button>
+          <div className="custom-date-actions">
+            <button type="submit" className="button button--primary">Apply range</button>
+            {selection.period === "custom" && <button type="button" className="button button--outline" aria-haspopup="dialog" disabled={!canShareRange} onClick={openSharePreview}><Share size={16} aria-hidden="true" /> Share</button>}
+          </div>
           {rangeError && <p className="form-error" id="dashboard-range-error" role="alert">{rangeError}</p>}
         </form>}
         <p className="dashboard-range-caption" role="status">{loading ? "Updating overview…" : rangeLabel}</p>
         {loadError && <p className="form-error" role="alert">{loadError} <button type="button" className="text-link" onClick={retryOverview}>Try again</button></p>}
         <div className="metric-grid" aria-busy={loading}>
-          <div className="metric-card"><span className="metric-icon metric-icon--navy"><Route size={20} aria-hidden="true" /></span><span className="metric-label">Distance</span><strong>{formatDistance(current.distanceMeters, unit)}</strong><span className="metric-change">{current.distanceComplete && previous.distanceComplete ? formatChange(current.distanceMeters, previous.distanceMeters, selection.period) : "Partial distance data"}</span></div>
-          <div className="metric-card"><span className="metric-icon metric-icon--blue"><Clock3 size={20} aria-hidden="true" /></span><span className="metric-label">Active time</span><strong>{formatDurationCompact(current.durationSeconds)}</strong><span className="metric-change">{current.durationComplete && previous.durationComplete ? formatChange(current.durationSeconds, previous.durationSeconds, selection.period) : "Partial active time data"}</span></div>
-          <div className="metric-card"><span className="metric-icon metric-icon--navy"><Sparkles size={20} aria-hidden="true" /></span><span className="metric-label">Sessions</span><strong>{current.sessions}</strong><span className="metric-change">{formatChange(current.sessions, previous.sessions, selection.period)}</span></div>
-          <div className="metric-card"><span className="metric-icon metric-icon--navy"><Mountain size={20} aria-hidden="true" /></span><span className="metric-label">Ascent</span><strong>{current.ascentMeters === null ? "—" : current.ascentMeters.toLocaleString()} {current.ascentMeters !== null && <small>m</small>}</strong><span className="metric-change">{ascentChange}</span></div>
+          {metrics.map(({ label, Icon, tone, value, unit, detail }) => (
+            <div className="metric-card" key={label}>
+              <span className={`metric-icon metric-icon--${tone}`}><Icon size={20} aria-hidden="true" /></span>
+              <span className="metric-label">{label}</span>
+              <strong>{value}{unit && <> <small>{unit}</small></>}</strong>
+              <span className="metric-change">{detail}</span>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -164,6 +203,7 @@ export default function Dashboard({ loaderData }: DashboardRoute.ComponentProps)
         <SectionTitle id="recent-heading" title="Recent activities" subtitle="Your latest training sessions in the selected range" action={<Link className="text-link" to="/activities">View all <ArrowRight size={16} aria-hidden="true" /></Link>} />
         <div className="activity-list">{recent.length ? recent.map((activity) => <ActivityRow key={activity.id} activity={activity} unit={unit} />) : <EmptyState title="No activities in this range" description="Choose another date range or sport to see your training sessions." />}</div>
       </section>
+      {shareSummary && <TrainingShareDialog summary={shareSummary} onClose={() => setShareSummary(null)} />}
     </div>
   );
 }

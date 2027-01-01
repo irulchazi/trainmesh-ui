@@ -123,6 +123,11 @@ The overview compares the sum of recorded ascent for each range. For this
 comparison, use zero when the previous range has no recorded ascent. A zero
 baseline displays +100% for positive ascent and 0% for zero ascent.
 
+The overview Share dialog uses the four displayed metrics and the successfully
+applied custom range and sport. Keep the comparison and completeness text in
+sync with the dashboard. The client renders a branded PNG for both the preview
+and export. Keep download available alongside native file sharing when supported.
+
 Keep distances in meters, durations in seconds, speed in m/s, and nullable source
 measurements in the contract. Convert only for display using shared helpers and
 `useDistanceUnit`. Keep elapsed, active, and moving time separate. Recorded average

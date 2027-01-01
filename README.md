@@ -158,6 +158,13 @@ Weekly and monthly charts include empty days and leave future days empty; the
 year chart groups distance by month. A filter change keeps the previous view
 visible while loading, cancels superseded requests, and offers retry on failure.
 
+Apply a custom date range to enable **Share** beside **Apply range**. The recap
+includes the four summary metrics, their comparison or completeness notes, the
+applied dates and sport, and the TrainMesh logo. Choose Midnight, Daylight, or
+Track and export a Feed (1080 × 1350) or Story (1080 × 1920) PNG. TrainMesh
+renders the preview and image in the browser. Compatible browsers also offer
+**Share image** to open the device share menu.
+
 Calendar starts on the current year in the athlete's time zone. The year view
 shows weekly active time, twelve month cards, and totals. Select a month for a
 Monday–Sunday grid, then an activity for its detail page. Links such as
